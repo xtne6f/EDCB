@@ -4,9 +4,9 @@
 #include "stdafx.h"
 #include "EpgDataCap_Bon.h"
 #include "SetDlgNetwork.h"
-
 #include "../../Common/PathUtil.h"
 #include "../../Common/StringUtil.h"
+#include <uxtheme.h>
 
 // CSetDlgNetwork ダイアログ
 
@@ -34,6 +34,8 @@ BOOL CSetDlgNetwork::Create(LPCWSTR lpszTemplateName, HWND hWndParent, const APP
 BOOL CSetDlgNetwork::OnInitDialog()
 {
 	// TODO:  ここに初期化を追加してください
+	EnableThemeDialogTexture(m_hWnd, ETDT_ENABLETAB);
+
 	fs_path appIniPath = GetModuleIniPath();
 	SetDlgItemInt(m_hWnd, IDC_EDIT_WAIT_SEC, GetPrivateProfileInt(L"SET", L"UDPWait", 4, appIniPath.c_str()), FALSE);
 	SetDlgItemInt(m_hWnd, IDC_EDIT_WAIT_PACKET, GetPrivateProfileInt(L"SET", L"UDPPacket", 128, appIniPath.c_str()), FALSE);

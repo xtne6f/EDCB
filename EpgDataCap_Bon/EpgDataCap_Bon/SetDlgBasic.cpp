@@ -4,10 +4,10 @@
 #include "stdafx.h"
 #include "EpgDataCap_Bon.h"
 #include "SetDlgBasic.h"
-
 #include "../../Common/PathUtil.h"
 #include "../../Common/StringUtil.h"
 #include <shlobj.h>
+#include <uxtheme.h>
 
 // CSetDlgBasic ダイアログ
 
@@ -33,6 +33,8 @@ BOOL CSetDlgBasic::Create(LPCWSTR lpszTemplateName, HWND hWndParent, const APP_S
 BOOL CSetDlgBasic::OnInitDialog()
 {
 	// TODO:  ここに初期化を追加してください
+	EnableThemeDialogTexture(m_hWnd, ETDT_ENABLETAB);
+
 	fs_path path = GetSettingPath();
 	SetDlgItemText(m_hWnd, IDC_EDIT_SET_PATH, path.c_str());
 

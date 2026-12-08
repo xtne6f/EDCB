@@ -53,7 +53,7 @@ ifeq ($(OS),Windows_NT)
   CPPFLAGS := -I. -DNDEBUG -D_WINDOWS -DEPGDATACAP_BON_APPLICATION -D_UNICODE -DUNICODE $(CPPFLAGS)
   CXXFLAGS := -std=c++17 -pedantic-errors -Os $(CXXFLAGS)
   LDFLAGS2 = -municode -mwindows -Wl,-s,--dynamicbase,--nxcompat -static-libgcc -static-libstdc++ $(LDFLAGS)
-  LDLIBS := -lole32 -lcomctl32 -ldbghelp -lcomdlg32 $(LDLIBS)
+  LDLIBS := -lole32 -lcomctl32 -luxtheme -ldbghelp -lcomdlg32 $(LDLIBS)
 else
   SOURCES := $(SOURCES) EpgDataCap_BonMin.cpp
   TARGETEXT =

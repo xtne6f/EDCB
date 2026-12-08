@@ -4,9 +4,10 @@
 #include "stdafx.h"
 #include "EpgDataCap_Bon.h"
 #include "SetDlgEpg.h"
-
 #include "../../BonCtrl/ChSetUtil.h"
 #include "../../Common/PathUtil.h"
+#include <uxtheme.h>
+
 // CSetDlgEpg ダイアログ
 
 CSetDlgEpg::CSetDlgEpg()
@@ -33,6 +34,8 @@ BOOL CSetDlgEpg::Create(LPCWSTR lpszTemplateName, HWND hWndParent, const APP_SET
 BOOL CSetDlgEpg::OnInitDialog()
 {
 	// TODO:  ここに初期化を追加してください
+	EnableThemeDialogTexture(m_hWnd, ETDT_ENABLETAB);
+
 	fs_path commonIniPath = GetCommonIniPath();
 	Button_SetCheck( GetDlgItem(IDC_CHECK_BS), GetPrivateProfileInt( L"SET", L"BSBasicOnly", 1, commonIniPath.c_str() ) );
 	Button_SetCheck( GetDlgItem(IDC_CHECK_CS1), GetPrivateProfileInt( L"SET", L"CS1BasicOnly", 1, commonIniPath.c_str() ) );

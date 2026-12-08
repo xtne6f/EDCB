@@ -5,7 +5,7 @@
 #include "EpgDataCap_Bon.h"
 #include "SetDlgApp.h"
 #include "../../Common/PathUtil.h"
-
+#include <uxtheme.h>
 
 // CSetDlgApp ダイアログ
 
@@ -33,6 +33,8 @@ BOOL CSetDlgApp::Create(LPCWSTR lpszTemplateName, HWND hWndParent, const APP_SET
 BOOL CSetDlgApp::OnInitDialog()
 {
 	// TODO:  ここに初期化を追加してください
+	EnableThemeDialogTexture(m_hWnd, ETDT_ENABLETAB);
+
 	Button_SetCheck(GetDlgItem(IDC_CHECK_ALL_SERVICE), m_setting->allService);
 	Button_SetCheck(GetDlgItem(IDC_CHECK_ENABLE_DECODE), m_setting->scramble);
 	Button_SetCheck(GetDlgItem(IDC_CHECK_EMM), m_setting->emm);

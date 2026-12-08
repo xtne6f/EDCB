@@ -6,7 +6,7 @@
 #include "SetDlgAppBtn.h"
 #include "../../Common/PathUtil.h"
 #include <commdlg.h>
-
+#include <uxtheme.h>
 
 // CSetDlgAppBtn ダイアログ
 
@@ -34,6 +34,8 @@ BOOL CSetDlgAppBtn::Create(LPCWSTR lpszTemplateName, HWND hWndParent, const APP_
 BOOL CSetDlgAppBtn::OnInitDialog()
 {
 	// TODO:  ここに初期化を追加してください
+	EnableThemeDialogTexture(m_hWnd, ETDT_ENABLETAB);
+
 	SetDlgItemText(m_hWnd, IDC_EDIT_VIEW_EXE, m_setting->viewPath.c_str());
 	SetDlgItemText(m_hWnd, IDC_EDIT_VIEW_OPT, m_setting->viewOption.c_str());
 	Button_SetCheck(GetDlgItem(IDC_CHECK_VIEW_SINGLE), m_setting->viewSingle);

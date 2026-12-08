@@ -5,6 +5,7 @@
 #include "EpgDataCap_Bon.h"
 #include "SetDlgService.h"
 #include "../../BonCtrl/ChSetUtil.h"
+#include <uxtheme.h>
 
 static LPARAM ListView_GetItemParam(HWND hItem, int iItem, int iSubItem)
 {
@@ -73,6 +74,7 @@ void CSetDlgService::OnBnClickedButtonChkClear()
 BOOL CSetDlgService::OnInitDialog()
 {
 	// TODO:  ここに初期化を追加してください
+	EnableThemeDialogTexture(m_hWnd, ETDT_ENABLETAB);
 
 	//リストビューにチェックボックスと列をつくる
 	HWND hItem = GetDlgItem(IDC_LIST_SERVICE);

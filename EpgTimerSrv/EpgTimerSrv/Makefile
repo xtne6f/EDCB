@@ -47,7 +47,7 @@ ifeq ($(OS),Windows_NT)
   CFLAGS := -Os $(CFLAGS)
   CXXFLAGS := -std=c++17 -pedantic-errors -Os $(CXXFLAGS)
   LDFLAGS2 = -municode -mwindows -Wl,-s,--dynamicbase,--nxcompat -static-libgcc -static-libstdc++ $(LDFLAGS)
-  LDLIBS := -lws2_32 -lole32 -lcomctl32 -lwinhttp -loleaut32 -lcrypt32 -liphlpapi -luuid -lnetapi32 -ldbghelp $(LDLIBS)
+  LDLIBS := -lws2_32 -lole32 -lcomctl32 -luxtheme -lwinhttp -loleaut32 -lcrypt32 -liphlpapi -luuid -lnetapi32 -ldbghelp $(LDLIBS)
 
   CCMAJOR := $(firstword $(subst ., ,$(shell $(CC) -dumpversion)))
   # Lazy loading fails with segfault if LUA_BUILD_AS_DLL defined.
