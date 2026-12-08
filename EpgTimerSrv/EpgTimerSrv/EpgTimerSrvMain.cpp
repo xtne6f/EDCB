@@ -3307,6 +3307,14 @@ void CEpgTimerSrvMain::InitLuaCallback(lua_State* L, LPCSTR serverRandom)
 		" end end"
 		" return r;"
 		"end;"
+		//ロケールの変更を禁止するため
+		"do"
+		" local f=os.setlocale"
+		" os.setlocale=function(l,c)"
+		"  if l~=nil then return nil end"
+		"  return f(l,c)"
+		" end;"
+		"end;"
 		//ステータスラインのない応答を500エラーのプレーンテキストにするため
 		"do"
 		" local h,n='',0"
