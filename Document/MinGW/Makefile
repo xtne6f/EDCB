@@ -66,6 +66,14 @@ endif
 tsreadex_URL = https://github.com/xtne6f/tsreadex/archive/refs/tags/master-260428.tar.gz
 tsreadex_HASH = a60fb7aa220b4dff15b384ca28e76181de59148e8be487a728a39165dee50520
 
+lua52_SOURCE_DATE_EPOCH = 1771426800 # 2026-02-19T00:00:00+09:00
+zlib52_SOURCE_DATE_EPOCH = 1771426800 # 2026-02-19T00:00:00+09:00
+b24tovtt_SOURCE_DATE_EPOCH = 1648825200 # 2022-04-02T00:00:00+09:00
+psisiarc_SOURCE_DATE_EPOCH = 1679583600 # 2023-03-24T00:00:00+09:00
+psisimux_SOURCE_DATE_EPOCH = 1776783600 # 2026-04-22T00:00:00+09:00
+tsmemseg_SOURCE_DATE_EPOCH = 1781103600 # 2026-06-11T00:00:00+09:00
+tsreadex_SOURCE_DATE_EPOCH = 1777302000 # 2026-04-28T00:00:00+09:00
+
 ifdef MSYSTEM
 lua52.tar.gz zlib52.tar.gz b24tovtt.tar.gz psisiarc.tar.gz psisimux.tar.gz tsmemseg.tar.gz tsreadex.tar.gz:
 	curl -Lo $@ "$($(basename $(basename $@))_URL)"
@@ -74,9 +82,11 @@ lua52.tar.gz zlib52.tar.gz b24tovtt.tar.gz psisiarc.tar.gz psisimux.tar.gz tsmem
 	$(RM) -r $@
 	mkdir $@
 	tar xf $< -C $@
+lua52.dll zlib52.dll: export SOURCE_DATE_EPOCH = $($*_SOURCE_DATE_EPOCH)
 lua52.dll zlib52.dll: %.dll: %.tgzdir
 	$(MAKE) -C "$(wildcard $</*)" $@
 	cp $</*/$@ .
+b24tovtt.exe psisiarc.exe psisimux.exe tsmemseg.exe tsreadex.exe: export SOURCE_DATE_EPOCH = $($*_SOURCE_DATE_EPOCH)
 b24tovtt.exe psisiarc.exe psisimux.exe tsmemseg.exe tsreadex.exe: %.exe: %.tgzdir
 	$(MAKE) -C "$(wildcard $</*)" CPPFLAGS=-DNDEBUG LDFLAGS="$(if $(filter tsmemseg.exe,$@),,-municode) -static -Wl,-s" TARGET=$@
 	cp $</*/$@ .
@@ -90,9 +100,11 @@ lua52.tar.gz zlib52.tar.gz b24tovtt.tar.gz psisiarc.tar.gz psisimux.tar.gz tsmem
 %.tgzdir: %.tar.gz
 	powershell -NoProfile -Command "rm $@ -Recurse -Force -ErrorAction Ignore;[void](mkdir $@)"
 	tar xf $< -C $@
+lua52.dll zlib52.dll: export SOURCE_DATE_EPOCH = $($*_SOURCE_DATE_EPOCH)
 lua52.dll zlib52.dll: %.dll: %.tgzdir
 	$(MAKE) -C "$(wildcard $</*)" $@
 	powershell -NoProfile -Command "cp $</*/$@ ."
+b24tovtt.exe psisiarc.exe psisimux.exe tsmemseg.exe tsreadex.exe: export SOURCE_DATE_EPOCH = $($*_SOURCE_DATE_EPOCH)
 b24tovtt.exe psisiarc.exe psisimux.exe tsmemseg.exe tsreadex.exe: %.exe: %.tgzdir
 	$(MAKE) -C "$(wildcard $</*)" CPPFLAGS=-DNDEBUG LDFLAGS="$(if $(filter tsmemseg.exe,$@),,-municode) -static -Wl,-s" TARGET=$@
 	powershell -NoProfile -Command "cp $</*/$@ ."
