@@ -3061,6 +3061,7 @@ bool CEpgTimerSrvMain::CtrlCmdProcessCompatible(const CCmdStream& cmd, CCmdStrea
 							//ファイルロックを邪魔しないようAPI経由で読む
 							wstring strData = L"\xFEFF";
 							int appendModulePathState = UtilComparePath(path.filename().c_str(), L"Common.ini") == 0;
+							int appendUseVBScriptRegExpState = UtilComparePath(path.filename().c_str(), L"EpgTimerSrv.ini") == 0;
 							wstring sectionNames = GetPrivateProfileToString(nullptr, nullptr, nullptr, path.c_str());
 							for( size_t j = 0; j < sectionNames.size() && sectionNames[j]; j += wcslen(sectionNames.c_str() + j) + 1 ){
 								LPCWSTR section = sectionNames.c_str() + j;
@@ -3069,6 +3070,11 @@ bool CEpgTimerSrvMain::CtrlCmdProcessCompatible(const CCmdStream& cmd, CCmdStrea
 									//Common.iniに対する特例キー
 									strData += L"ModulePath=\"" + GetCommonIniPath().parent_path().native() + L"\"\r\n";
 									appendModulePathState = 2;
+								}
+								if( appendUseVBScriptRegExpState == 1 && CompareNoCase(section, L"SET") == 0 ){
+									//EpgTimerSrv.iniに対する特例キー
+									strData += L"UseVBScriptRegExp=" + wstring(this->epgDB.IsVBScriptRegExpUsed() ? L"1" : L"0") + L"\r\n";
+									appendUseVBScriptRegExpState = 2;
 								}
 								vector<WCHAR> buff = GetPrivateProfileSectionBuffer(section, path.c_str());
 								for( size_t k = 0; k + 1 < buff.size(); k++ ){
@@ -3082,6 +3088,10 @@ bool CEpgTimerSrvMain::CtrlCmdProcessCompatible(const CCmdStream& cmd, CCmdStrea
 							if( appendModulePathState == 1 ){
 								//Common.iniに対する特例キー
 								strData += L"[SET]\r\nModulePath=\"" + GetCommonIniPath().parent_path().native() + L"\"\r\n";
+							}
+							if( appendUseVBScriptRegExpState == 1 ){
+								//EpgTimerSrv.iniに対する特例キー
+								strData += L"[SET]\r\nUseVBScriptRegExp=" + wstring(this->epgDB.IsVBScriptRegExpUsed() ? L"1" : L"0") + L"\r\n";
 							}
 							if( strData.size() > 1 ){
 								if( totalSizeRemain < strData.size() ){
@@ -3664,7 +3674,13 @@ int CEpgTimerSrvMain::LuaGetPrivateProfile(lua_State* L)
 					));
 			}else if( CompareNoCase(key, "ModulePath") == 0 && CompareNoCase(app, "SET") == 0 && UtilComparePath(strFile.c_str(), L"Common.ini") == 0 ){
 				lua_pushstring(L, ws.WtoUTF8(GetCommonIniPath().parent_path().native()));
-			}else{
+			}
+#ifdef _WIN32
+			else if( CompareNoCase(key, "UseVBScriptRegExp") == 0 && CompareNoCase(app, "SET") == 0 && UtilComparePath(strFile.c_str(), L"EpgTimerSrv.ini") == 0 ){
+				lua_pushstring(L, ws.sys->epgDB.IsVBScriptRegExpUsed() ? "1" : "0");
+			}
+#endif
+			else{
 				wstring strApp;
 				wstring strKey;
 				wstring strDef;

@@ -18,12 +18,39 @@ CEpgDBManager::CEpgDBManager()
 	this->loadForeground = false;
 	this->initialLoadDone = false;
 	this->archivePeriodSec = 0;
+#ifdef _WIN32
+	IsVBScriptRegExpUsed();
+#endif
 }
 
 CEpgDBManager::~CEpgDBManager()
 {
 	CancelLoadData();
 }
+
+#ifdef _WIN32
+bool CEpgDBManager::IsVBScriptRegExpUsed()
+{
+#ifdef EPGDB_VBSCRIPT_REGEXP
+	return true;
+#elif defined(EPGDB_STD_WREGEX)
+	return false;
+#else
+	static std::atomic_bool useVBScriptRegExp = false;
+	static std::atomic_bool determined = false;
+	if( determined == false ){
+		void* pv;
+		if( SUCCEEDED(CoCreateInstance(CLSID_RegExp, nullptr, CLSCTX_INPROC_SERVER, IID_IRegExp, &pv)) ){
+			CEpgDBManager::RegExpContainer re;
+			re.vbRegExp.reset((IRegExp*)pv);
+			useVBScriptRegExp = true;
+		}
+		determined = true;
+	}
+	return useVBScriptRegExp;
+#endif
+}
+#endif
 
 void CEpgDBManager::SetArchivePeriod(int periodSec)
 {
@@ -625,7 +652,7 @@ void CEpgDBManager::CancelLoadData()
 void CEpgDBManager::SearchEpg(const EPGDB_SEARCH_KEY_INFO* keys, size_t keysSize, LONGLONG enumStart, LONGLONG enumEnd, wstring* findKey,
                               const std::function<void(const EPGDB_EVENT_INFO*, wstring*)>& enumProc) const
 {
-#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32)
+#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32) || defined(EPGDB_VBSCRIPT_REGEXP)
 	CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
 	try
 #endif
@@ -653,7 +680,7 @@ void CEpgDBManager::SearchEpg(const EPGDB_SEARCH_KEY_INFO* keys, size_t keysSize
 			enumProc(nullptr, findKey);
 		}
 	}
-#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32)
+#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32) || defined(EPGDB_VBSCRIPT_REGEXP)
 	catch(...){
 		CoUninitialize();
 		throw;
@@ -665,7 +692,7 @@ void CEpgDBManager::SearchEpg(const EPGDB_SEARCH_KEY_INFO* keys, size_t keysSize
 void CEpgDBManager::SearchArchiveEpg(const EPGDB_SEARCH_KEY_INFO* keys, size_t keysSize, LONGLONG enumStart, LONGLONG enumEnd, bool deletableBeforeEnumDone,
                                      wstring* findKey, const std::function<void(const EPGDB_EVENT_INFO*, wstring*)>& enumProc) const
 {
-#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32)
+#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32) || defined(EPGDB_VBSCRIPT_REGEXP)
 	CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
 	try
 #endif
@@ -695,7 +722,7 @@ void CEpgDBManager::SearchArchiveEpg(const EPGDB_SEARCH_KEY_INFO* keys, size_t k
 			});
 		}
 	}
-#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32)
+#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32) || defined(EPGDB_VBSCRIPT_REGEXP)
 	catch(...){
 		CoUninitialize();
 		throw;
@@ -1011,7 +1038,7 @@ bool CEpgDBManager::IsInDateTime(const vector<EPGDB_SEARCH_DATE_INFO>& dateList,
 	return false;
 }
 
-bool CEpgDBManager::FindKeyword(const vector<pair<wstring, RegExpPtr>>& keyList, const EPGDB_EVENT_INFO& info, wstring& word,
+bool CEpgDBManager::FindKeyword(const vector<pair<wstring, RegExpContainer>>& keyList, const EPGDB_EVENT_INFO& info, wstring& word,
                                 vector<int>& dist, bool caseFlag, bool aimai, bool andFlag, wstring* findKey)
 {
 	for( size_t i = 0; i < keyList.size(); i++ ){
@@ -1045,13 +1072,13 @@ bool CEpgDBManager::FindKeyword(const vector<pair<wstring, RegExpPtr>>& keyList,
 			ConvertSearchText(word);
 		}
 
-		if( keyList[i].second ){
-			//正規表現
-#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32)
+#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32) || defined(EPGDB_VBSCRIPT_REGEXP)
+		if( keyList[i].second.vbRegExp ){
+			//VBScript正規表現
 			OleCharPtr target(SysAllocString(word.c_str()), SysFreeString);
 			if( target ){
 				IDispatch* pMatches;
-				if( SUCCEEDED(keyList[i].second->Execute(target.get(), &pMatches)) ){
+				if( SUCCEEDED(keyList[i].second.vbRegExp->Execute(target.get(), &pMatches)) ){
 					std::unique_ptr<IMatchCollection, decltype(&ComRelease)> matches((IMatchCollection*)pMatches, ComRelease);
 					long count;
 					if( SUCCEEDED(matches->get_Count(&count)) && count > 0 ){
@@ -1078,9 +1105,14 @@ bool CEpgDBManager::FindKeyword(const vector<pair<wstring, RegExpPtr>>& keyList,
 				}else if( andFlag ){
 					return false;
 				}
-#else
+			}
+		}else
+#endif
+#ifndef EPGDB_VBSCRIPT_REGEXP
+		if( keyList[i].second.regExpFlag ){
+			//STL正規表現
 			std::wsmatch m;
-			if( std::regex_search(word, m, *keyList[i].second) ){
+			if( std::regex_search(word, m, keyList[i].second.stdRegex) ){
 				if( andFlag == false ){
 					//見つかったので終了
 					return true;
@@ -1089,11 +1121,12 @@ bool CEpgDBManager::FindKeyword(const vector<pair<wstring, RegExpPtr>>& keyList,
 					//最終キーのマッチを記録
 					*findKey = m[0];
 				}
-#endif
 			}else if( andFlag ){
 				return false;
 			}
-		}else{
+		}else
+#endif
+		{
 			//通常
 			if( key.size() > 7 &&
 			    (aimai ? FindLikeKeyword(key, 7, word, dist, caseFlag) :
@@ -1116,7 +1149,7 @@ bool CEpgDBManager::FindKeyword(const vector<pair<wstring, RegExpPtr>>& keyList,
 		//見つかったキーを記録
 		size_t n = findKey->size();
 		for( size_t i = 0; i < keyList.size(); i++ ){
-			if( keyList[i].second == nullptr ){
+			if( keyList[i].second.regExpFlag == false ){
 				if( n == 0 && findKey->empty() == false ){
 					*findKey += L' ';
 				}
@@ -1158,13 +1191,9 @@ bool CEpgDBManager::FindLikeKeyword(const wstring& key, size_t keyPos, const wst
 	return false;
 }
 
-void CEpgDBManager::AddKeyword(vector<pair<wstring, RegExpPtr>>& keyList, wstring key, bool caseFlag, bool regExp, bool titleOnly)
+void CEpgDBManager::AddKeyword(vector<pair<wstring, RegExpContainer>>& keyList, wstring key, bool caseFlag, bool regExp, bool titleOnly)
 {
-	keyList.emplace_back(wstring(), RegExpPtr(
-#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32)
-		nullptr, ComRelease
-#endif
-		));
+	keyList.emplace_back();
 	if( regExp ){
 		key = (titleOnly ? L"::title:" : L"::event:") + key;
 	}
@@ -1180,29 +1209,37 @@ void CEpgDBManager::AddKeyword(vector<pair<wstring, RegExpPtr>>& keyList, wstrin
 		key.erase(0, 1);
 		//旧い処理では対象を全角空白のまま比較していたため正規表現も全角のケースが多い。特別に置き換える
 		Replace(key, L"　", L" ");
-		//RegExpオブジェクトを構築しておく
-#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32)
-		void* pv;
-		if( SUCCEEDED(CoCreateInstance(CLSID_RegExp, nullptr, CLSCTX_INPROC_SERVER, IID_IRegExp, &pv)) ){
-			keyList.back().second.reset((IRegExp*)pv);
-			OleCharPtr pattern(SysAllocString(key.c_str() + 7), SysFreeString);
-			if( pattern &&
-			    SUCCEEDED(keyList.back().second->put_IgnoreCase(caseFlag ? VARIANT_FALSE : VARIANT_TRUE)) &&
-			    SUCCEEDED(keyList.back().second->put_Pattern(pattern.get())) ){
-				keyList.back().first.swap(key);
-				return;
+		//正規表現を構築しておく
+		RegExpContainer& re = keyList.back().second;
+#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32) || defined(EPGDB_VBSCRIPT_REGEXP)
+		if( IsVBScriptRegExpUsed() ){
+			void* pv;
+			if( SUCCEEDED(CoCreateInstance(CLSID_RegExp, nullptr, CLSCTX_INPROC_SERVER, IID_IRegExp, &pv)) ){
+				re.vbRegExp.reset((IRegExp*)pv);
+				OleCharPtr pattern(SysAllocString(key.c_str() + 7), SysFreeString);
+				if( pattern &&
+				    SUCCEEDED(re.vbRegExp->put_IgnoreCase(caseFlag ? VARIANT_FALSE : VARIANT_TRUE)) &&
+				    SUCCEEDED(re.vbRegExp->put_Pattern(pattern.get())) ){
+					keyList.back().first.swap(key);
+					re.regExpFlag = true;
+					return;
+				}
+				re.vbRegExp.reset();
 			}
-			keyList.back().second.reset();
-		}
-#else
-		try{
-			keyList.back().second.reset(new std::wregex(key.c_str() + 7,
-				caseFlag ? std::regex_constants::ECMAScript : std::regex_constants::ECMAScript | std::regex_constants::icase));
-			keyList.back().first.swap(key);
-			return;
-		}catch( std::regex_error& ){
-		}
+		}else
 #endif
+		{
+#ifndef EPGDB_VBSCRIPT_REGEXP
+			try{
+				re.stdRegex.assign(key.c_str() + 7,
+					caseFlag ? std::regex_constants::ECMAScript : std::regex_constants::ECMAScript | std::regex_constants::icase);
+				keyList.back().first.swap(key);
+				re.regExpFlag = true;
+				return;
+			}catch( std::regex_error& ){
+			}
+#endif
+		}
 		//空(常に不一致)にする
 		key.erase(7);
 	}

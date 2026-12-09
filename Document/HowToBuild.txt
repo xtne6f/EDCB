@@ -17,6 +17,7 @@
   非常にパフォーマンスの悪い（高負荷な）バイナリができるので注意する
 - Windows SDKのエラーが出る場合は、プロジェクト→ソリューションの再ターゲット
   で切り替える。ビルド可能なバージョンなら何でもいい
+- とくにVisual Studio 2019以前は標準ライブラリの正規表現モジュールにバグ(`^`と`$`が各行頭/行末にマッチするなど)が多いので注意する
 - WindowsXPで実行可能なファイルを作りたいときは、EpgTimerを除く全プロジェクトの
   構成プロパティ→プラットフォームツールセットを"v140_xp"などに切り替える必要がある
   （ソリューションエクスプローラ―上でCtrl+マウス選択を駆使すればまとめて切り替えられる）
@@ -169,7 +170,7 @@ Luaモジュールのビルド(Linux)
   - `EDCB_RC_DIALOG_NO_FONT` (Common/CommonResource.h)
   - `EDCB_REPLY_TO_OLD_CTRL_CMD` (EpgTimerSrv/EpgTimerSrvMain.cpp)
   - `ARIB8CHAR_USE_UNICODE` (EpgDataCap3/ARIB8CharDecode.cpp)
-  - `EPGDB_STD_WREGEX` (EpgTimerSrv/EpgDBManager.h)
+  - `EPGDB_STD_WREGEX` `EPGDB_VBSCRIPT_REGEXP` (EpgTimerSrv/EpgDBManager.h)
 
   ソースコードを編集するかプロジェクトプロパティのプリプロセッサ定義に加える
 

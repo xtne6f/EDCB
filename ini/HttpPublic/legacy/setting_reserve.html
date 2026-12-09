@@ -42,6 +42,7 @@ if post then
   --未選択のときは先頭の候補にする
   edcb.WritePrivateProfile('SET','RecNamePlugInFile',recNameList and (#recNameList>0 and recNameList[1] or '') or recNamePlugInFile,srvIni)
   edcb.WritePrivateProfile('SET','NoChkYen',GetVarInt(post,'noChkYen')==1,srvIni)
+  edcb.WritePrivateProfile('SET','RecInfo2RegExp',(mg.get_var(post,'recInfo2RegExp') or ''):gsub('%c',''),srvIni)
   edcb.WritePrivateProfile('SET','DelReserveMode',GetVarInt(post,'delReserveMode',0,2) or 2,srvIni)
   edcb.WritePrivateProfile('SET','RecInfoDelFile',GetVarInt(post,'recInfoDelFile')==1,commonIni)
   ct:Append('<div id="result">変更しました</div>\n')
@@ -61,8 +62,10 @@ fixNoRecToServiceOnly=edcb.GetPrivateProfile('SET','FixNoRecToServiceOnly',0,srv
 recNamePlugIn=edcb.GetPrivateProfile('SET','RecNamePlugIn',0,srvIni)~='0'
 recNamePlugInFile=edcb.GetPrivateProfile('SET','RecNamePlugInFile','',srvIni)
 noChkYen=edcb.GetPrivateProfile('SET','NoChkYen',0,srvIni)~='0'
+recInfo2RegExp=edcb.GetPrivateProfile('SET','RecInfo2RegExp','',srvIni)
 delReserveMode=tonumber(edcb.GetPrivateProfile('SET','DelReserveMode',2,srvIni)) or 2
 recInfoDelFile=edcb.GetPrivateProfile('SET','RecInfoDelFile',0,commonIni)~='0'
+regExpEngine=WIN32 and edcb.GetPrivateProfile('SET','UseVBScriptRegExp','',srvIni) or '0'
 
 ct:Append([=[
 <form method="POST" action="setting_reserve.html"><div>
@@ -94,6 +97,10 @@ ct:Append([=[
     </select>
   </div>
   <label><input name="noChkYen"]=]..Checkbox(noChkYen)..[=[>ファイル名の禁則文字の変換対象から「]=]..DIR_SEP..[=[」を除外する</label><br>
+  同一番組無効登録の判定で無視する文字列 (正規表現モジュール: ]=]..(regExpEngine=='' and '不明' or regExpEngine=='0' and 'STD' or 'VBScript')..[=[)
+  <div class="sub-setting">
+    <input type="text" name="recInfo2RegExp" value="]=]..recInfo2RegExp..[=[" style="width:95%">
+  </div>
   録画中の予約削除を
   <select name="delReserveMode">
     <option value="0"]=]..Selected(delReserveMode==0)..[=[>削除のみ

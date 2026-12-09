@@ -7,6 +7,7 @@ set MINGW_ROOT=
 @rem set CPPFLAGS=-DEDCB_RC_DIALOG_NO_FONT
 @rem set CPPFLAGS=-DEDCB_REPLY_TO_OLD_CTRL_CMD
 @rem set CPPFLAGS=-DEPGDB_STD_WREGEX
+@rem set CPPFLAGS=-DEPGDB_VBSCRIPT_REGEXP
 @rem set LDFLAGS=-Wl,-Map=$(basename $@).map
 
 @if not "%MINGW_ROOT%"=="" goto label2

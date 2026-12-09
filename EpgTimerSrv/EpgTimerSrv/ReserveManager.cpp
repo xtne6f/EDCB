@@ -1958,44 +1958,72 @@ bool CReserveManager::GetRecFilePath(DWORD reserveID, wstring& filePath) const
 
 bool CReserveManager::IsFindRecEventInfo(const EPGDB_EVENT_INFO& info, WORD chkDay) const
 {
-	lock_recursive_mutex lock(this->managerLock);
+	if( info.hasShortInfo == false || info.StartTimeFlag == 0 ){
+		return false;
+	}
 	bool ret = false;
 
-#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32)
-	CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
-	void* pv;
-	if( SUCCEEDED(CoCreateInstance(CLSID_RegExp, nullptr, CLSCTX_INPROC_SERVER, IID_IRegExp, &pv)) ){
-		CEpgDBManager::RegExpPtr regExp((IRegExp*)pv, CEpgDBManager::ComRelease);
-#else
+#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32) || defined(EPGDB_VBSCRIPT_REGEXP)
+	if( this->epgDBManager.IsVBScriptRegExpUsed() ){
+		CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+	}
+#endif
+
 	{
-		std::wregex re;
+		CEpgDBManager::RegExpContainer re;
+
+#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32) || defined(EPGDB_VBSCRIPT_REGEXP)
+		if( this->epgDBManager.IsVBScriptRegExpUsed() ){
+			void* pv;
+			if( SUCCEEDED(CoCreateInstance(CLSID_RegExp, nullptr, CLSCTX_INPROC_SERVER, IID_IRegExp, &pv)) ){
+				re.vbRegExp.reset((IRegExp*)pv);
+				re.regExpFlag = true;
+			}
+		}else
 #endif
-		if( info.hasShortInfo ){
+		{
+#ifndef EPGDB_VBSCRIPT_REGEXP
+			re.regExpFlag = true;
+#endif
+		}
+		if( re.regExpFlag ){
+			lock_recursive_mutex lock(this->managerLock);
+
 			wstring infoEventName = info.shortInfo.event_name;
+			re.regExpFlag = false;
 			if( this->setting.recInfo2RegExp.empty() == false ){
-#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32)
-				CEpgDBManager::OleCharPtr pattern(SysAllocString(this->setting.recInfo2RegExp.c_str()), SysFreeString);
-				CEpgDBManager::OleCharPtr rplFrom(SysAllocString(infoEventName.c_str()), SysFreeString);
-				CEpgDBManager::OleCharPtr rplTo(SysAllocString(L""), SysFreeString);
-				BSTR rpl_;
-				if( pattern && rplFrom && rplTo &&
-				    SUCCEEDED(regExp->put_Global(VARIANT_TRUE)) &&
-				    SUCCEEDED(regExp->put_Pattern(pattern.get())) &&
-				    SUCCEEDED(regExp->Replace(rplFrom.get(), rplTo.get(), &rpl_)) ){
-					CEpgDBManager::OleCharPtr rpl(rpl_, SysFreeString);
-					infoEventName = SysStringLen(rpl.get()) ? rpl.get() : L"";
-				}else{
-#else
-				try{
-					re.assign(this->setting.recInfo2RegExp);
-					infoEventName = std::regex_replace(infoEventName, re, wstring());
-				}catch( std::regex_error& ){
+#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32) || defined(EPGDB_VBSCRIPT_REGEXP)
+				if( re.vbRegExp ){
+					CEpgDBManager::OleCharPtr pattern(SysAllocString(this->setting.recInfo2RegExp.c_str()), SysFreeString);
+					CEpgDBManager::OleCharPtr rplFrom(SysAllocString(infoEventName.c_str()), SysFreeString);
+					CEpgDBManager::OleCharPtr rplTo(SysAllocString(L""), SysFreeString);
+					BSTR rpl_;
+					if( pattern && rplFrom && rplTo &&
+					    SUCCEEDED(re.vbRegExp->put_Global(VARIANT_TRUE)) &&
+					    SUCCEEDED(re.vbRegExp->put_Pattern(pattern.get())) &&
+					    SUCCEEDED(re.vbRegExp->Replace(rplFrom.get(), rplTo.get(), &rpl_)) ){
+						CEpgDBManager::OleCharPtr rpl(rpl_, SysFreeString);
+						infoEventName = SysStringLen(rpl.get()) ? rpl.get() : L"";
+						re.regExpFlag = true;
+					}
+				}else
 #endif
+				{
+#ifndef EPGDB_VBSCRIPT_REGEXP
+					try{
+						re.stdRegex.assign(this->setting.recInfo2RegExp);
+						infoEventName = std::regex_replace(infoEventName, re.stdRegex, wstring());
+						re.regExpFlag = true;
+					}catch( std::regex_error& ){
+					}
+#endif
+				}
+				if( re.regExpFlag == false ){
 					AddDebugLog(L"RecInfo2RegExp seems ill-formed");
 					infoEventName = L"";
 				}
 			}
-			if( infoEventName.empty() == false && info.StartTimeFlag != 0 ){
+			if( infoEventName.empty() == false ){
 				LONGLONG chkStartTime = ConvertI64Time(info.start_time) - (chkDay >= 20000 ? chkDay % 10000 : chkDay) * 24 * 60 * 60 * I64_1SEC;
 				if( chkStartTime <= this->recInfo2SearchStartTime ){
 					//検索用にイベント名でソートしたリストを構築する
@@ -2006,27 +2034,31 @@ bool CReserveManager::IsFindRecEventInfo(const EPGDB_EVENT_INFO& info, WORD chkD
 						if( ConvertI64Time(item.second.startTime) <= this->recInfo2SearchStartTime ){
 							continue;
 						}
-						if( this->setting.recInfo2RegExp.empty() ){
+						if( re.regExpFlag == false ){
 							this->recInfo2SearchCache.emplace_back(item.second.eventName, item.first);
-						}else{
-							//イベント名を置換
-#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32)
+						}
+						//イベント名を置換
+#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32) || defined(EPGDB_VBSCRIPT_REGEXP)
+						else if( re.vbRegExp ){
 							CEpgDBManager::OleCharPtr rplFrom(SysAllocString(item.second.eventName.c_str()), SysFreeString);
 							CEpgDBManager::OleCharPtr rplTo(SysAllocString(L""), SysFreeString);
 							BSTR rpl_;
-							if( rplFrom && rplTo && SUCCEEDED(regExp->Replace(rplFrom.get(), rplTo.get(), &rpl_)) ){
+							if( rplFrom && rplTo && SUCCEEDED(re.vbRegExp->Replace(rplFrom.get(), rplTo.get(), &rpl_)) ){
 								CEpgDBManager::OleCharPtr rpl(rpl_, SysFreeString);
 								if( SysStringLen(rpl.get()) ){
 									this->recInfo2SearchCache.emplace_back(rpl.get(), item.first);
 								}
 							}
-#else
+						}
+#endif
+#ifndef EPGDB_VBSCRIPT_REGEXP
+						else{
 							try{
-								this->recInfo2SearchCache.emplace_back(std::regex_replace(item.second.eventName, re, wstring()), item.first);
+								this->recInfo2SearchCache.emplace_back(std::regex_replace(item.second.eventName, re.stdRegex, wstring()), item.first);
 							}catch( std::regex_error& ){
 							}
-#endif
 						}
+#endif
 					}
 					std::sort(this->recInfo2SearchCache.begin(), this->recInfo2SearchCache.end());
 				}
@@ -2044,8 +2076,11 @@ bool CReserveManager::IsFindRecEventInfo(const EPGDB_EVENT_INFO& info, WORD chkD
 			}
 		}
 	}
-#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32)
-	CoUninitialize();
+
+#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32) || defined(EPGDB_VBSCRIPT_REGEXP)
+	if( this->epgDBManager.IsVBScriptRegExpUsed() ){
+		CoUninitialize();
+	}
 #endif
 
 	return ret;

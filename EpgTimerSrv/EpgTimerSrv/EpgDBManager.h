@@ -1,18 +1,29 @@
 ﻿#pragma once
 
-//正規表現エンジンをstd::wregexにする場合はこのマクロを定義する
+//正規表現エンジンを常にstd::wregexにする場合はこのマクロを定義する
 //#define EPGDB_STD_WREGEX
+
+//正規表現エンジンを常にCOMのRegExpオブジェクトにする場合はこのマクロを定義する
+//#define EPGDB_VBSCRIPT_REGEXP
+
+#if defined(EPGDB_STD_WREGEX) && defined(EPGDB_VBSCRIPT_REGEXP)
+#error "Both EPGDB_STD_WREGEX and EPGDB_VBSCRIPT_REGEXP are defined."
+#endif
+#if defined(EPGDB_VBSCRIPT_REGEXP) && !defined(_WIN32)
+#error "EPGDB_VBSCRIPT_REGEXP is only for _WIN32 environment."
+#endif
 
 #include "../../Common/StructDef.h"
 #include "../../Common/EpgDataCap3Def.h"
 #include "../../Common/ThreadUtil.h"
 #include <functional>
-#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32)
+#ifndef EPGDB_VBSCRIPT_REGEXP
+#include <regex>
+#endif
+#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32) || defined(EPGDB_VBSCRIPT_REGEXP)
 #include <objbase.h>
 #include <oleauto.h>
 #include "RegExp.h"
-#else
-#include <regex>
 #endif
 
 class CEpgDBManager
@@ -20,6 +31,11 @@ class CEpgDBManager
 public:
 	CEpgDBManager();
 	~CEpgDBManager();
+
+#ifdef _WIN32
+	//使用する正規表現エンジンはオブジェクト初回生成時かこのメソッドの初回呼び出し時に決まる
+	static bool IsVBScriptRegExpUsed();
+#endif
 
 	void SetArchivePeriod(int periodSec);
 
@@ -92,22 +108,33 @@ public:
 		) const;
 
 	static void ConvertSearchText(wstring& str);
-#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32)
+
+#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32) || defined(EPGDB_VBSCRIPT_REGEXP)
 	static void ComRelease(IUnknown* p) { p->Release(); }
 
-	typedef std::unique_ptr<IRegExp, decltype(&ComRelease)> RegExpPtr;
 	typedef std::unique_ptr<OLECHAR, decltype(&SysFreeString)> OleCharPtr;
-#else
-	typedef std::unique_ptr<std::wregex> RegExpPtr;
 #endif
+
+	struct RegExpContainer {
+		bool regExpFlag;
+#ifndef EPGDB_VBSCRIPT_REGEXP
+		std::wregex stdRegex;
+#endif
+#if !defined(EPGDB_STD_WREGEX) && defined(_WIN32) || defined(EPGDB_VBSCRIPT_REGEXP)
+		std::unique_ptr<IRegExp, decltype(&ComRelease)> vbRegExp;
+		RegExpContainer() : regExpFlag(false), vbRegExp(nullptr, ComRelease) {}
+#else
+		RegExpContainer() : regExpFlag(false) {}
+#endif
+	};
 
 private:
 	struct SEARCH_CONTEXT {
 		bool caseFlag;
 		DWORD chkDurationMinSec;
 		DWORD chkDurationMaxSec;
-		vector<vector<pair<wstring, RegExpPtr>>> andKeyList;
-		vector<pair<wstring, RegExpPtr>> notKeyList;
+		vector<vector<pair<wstring, RegExpContainer>>> andKeyList;
+		vector<pair<wstring, RegExpContainer>> notKeyList;
 		const EPGDB_SEARCH_KEY_INFO* key;
 		wstring targetWord;
 		vector<int> distForFind;
@@ -149,10 +176,10 @@ private:
 	static bool IsMatchEvent(SEARCH_CONTEXT* ctxs, size_t ctxsSize, const EPGDB_EVENT_INFO* itrEvent, wstring* findKey);
 	static bool IsEqualContent(const vector<EPGDB_CONTENT_DATA>& searchKey, const vector<EPGDB_CONTENT_DATA>& eventData);
 	static bool IsInDateTime(const vector<EPGDB_SEARCH_DATE_INFO>& dateList, const SYSTEMTIME& time);
-	static bool FindKeyword(const vector<pair<wstring, RegExpPtr>>& keyList, const EPGDB_EVENT_INFO& info, wstring& word,
+	static bool FindKeyword(const vector<pair<wstring, RegExpContainer>>& keyList, const EPGDB_EVENT_INFO& info, wstring& word,
 	                        vector<int>& dist, bool caseFlag, bool aimai, bool andFlag, wstring* findKey = nullptr);
 	static bool FindLikeKeyword(const wstring& key, size_t keyPos, const wstring& word, vector<int>& dist, bool caseFlag);
-	static void AddKeyword(vector<pair<wstring, RegExpPtr>>& keyList, wstring key, bool caseFlag, bool regExp, bool titleOnly);
+	static void AddKeyword(vector<pair<wstring, RegExpContainer>>& keyList, wstring key, bool caseFlag, bool regExp, bool titleOnly);
 	pair<LONGLONG, LONGLONG> GetEventMinMaxTimeProc(LONGLONG keyMask, LONGLONG key, bool archive) const;
 	bool EnumEventInfoProc(LONGLONG* keys, size_t keysSize, LONGLONG enumStart, LONGLONG enumEnd,
 	                       const std::function<void(const EPGDB_EVENT_INFO*, const EPGDB_SERVICE_INFO*)>& enumProc, bool archive) const;
