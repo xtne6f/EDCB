@@ -300,11 +300,13 @@ if aa.searchInfo then
       stComp=CompareFields('onid',false,'tsid',false,'sid')
       et={}
       aaForSearch.searchInfo.andKey=aaForSearch.searchInfo.andKey:gsub('^^!{999}','')
+      elapsed=os.clock()
       for i,v in ipairs(edcb.SearchEpg(aaForSearch.searchInfo)) do
         if v.startTime and TimeWithZone(v.startTime,9*3600)+(v.durationSecond or 0)>now then
           et[#et+1]=v
         end
       end
+      elapsed=math.floor((os.clock()-elapsed)*1000)
       table.sort(et,function(a,b) return CompareTime(a.startTime,b.startTime) end)
       pageCount=AUTOADDEPGINFO_PAGE_COUNT
       page=GetVarInt(mg.request_info.query_string,'page',0,(#et-1)/pageCount) or 0
@@ -316,7 +318,7 @@ if aa.searchInfo then
         pageNav='\n<div class="page-nav">'..(page==0 and '|&lt;&lt; ' or '<a href="autoaddepginfo.html?id='..aa.dataID..'#search">|&lt;&lt;</a> ')..pageNav
           ..(page==math.floor((#et-1)/pageCount) and '&gt;&gt;|' or '<a href="autoaddepginfo.html?id='..aa.dataID..'&amp;page='..math.floor((#et-1)/pageCount)..'#search">&gt;&gt;|</a></div>')
       end
-      ct:Append('    <br>\n    <dt id="search">検索結果</dt><dd>'..pageNav..'\n<table>\n')
+      ct:Append('    <br>\n    <dt id="search">検索結果 ('..elapsed..'ms, '..#et..(#et==1 and 'item' or 'items')..')</dt><dd>'..pageNav..'\n<table>\n')
       for i=page*pageCount+1,math.min(#et,(page+1)*pageCount) do
         v=et[i]
         cont=v.contentInfoList and #v.contentInfoList>0 and math.floor(v.contentInfoList[1].content_nibble/256)%16 or 16
