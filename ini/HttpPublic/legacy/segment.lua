@@ -4,7 +4,7 @@ c=mg.get_var(mg.request_info.query_string,'c') or ''
 key=c:match('^[0-9a-f]+_[0-9][0-9]')
 
 buf=nil
-if key and #key==35 and not key:sub(-2)~='00' then
+if key and #key==35 and key:sub(-2)~='00' then
   f=OpenTsmemsegPipe(key:sub(1,33),key:sub(-2))
   if f then
     buf=f:read(188)
