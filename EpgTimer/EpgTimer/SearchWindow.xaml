@@ -21,12 +21,20 @@
         </TabControl>
         <FrameworkElement Grid.Row="1" Margin="{StaticResource AppMarginT}" />
         <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" />
-        <StackPanel Grid.Row="2" Margin="{StaticResource AppEdgeMarginLTR}" Orientation="Horizontal">
+        <Grid Grid.Row="2" Margin="{StaticResource AppEdgeMarginLTR}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
             <Button Content="検索" Style="{StaticResource AppConfirmButtonStyle}" ToolTip="Ctrl + F" Click="button_search_Click" />
-            <Button Content="予約" Margin="{StaticResource AppWideConfirmMargin}" Style="{StaticResource AppConfirmButtonStyle}" ToolTip="Ctrl + R" Click="buttonOrMenuItem_add_reserve_Click" />
-            <Button Content="自動予約登録条件に追加" Margin="{StaticResource AppWideConfirmMargin}" Name="button_add_epgAutoAdd" Style="{StaticResource AppConfirmButtonStyle}" ToolTip="Ctrl + N" Click="button_add_epgAutoAdd_Click" />
-            <Button Content="自動予約登録条件を変更" Margin="{StaticResource AppWideConfirmMargin}" Name="button_chg_epgAutoAdd" Style="{StaticResource AppConfirmButtonStyle}" ToolTip="Ctrl + S" Visibility="Hidden" Click="button_chg_epgAutoAdd_Click" />
-        </StackPanel>
+            <Button Content="予約" Grid.Column="1" Margin="{StaticResource AppWideConfirmMargin}" Style="{StaticResource AppConfirmButtonStyle}" ToolTip="Ctrl + R" Click="buttonOrMenuItem_add_reserve_Click" />
+            <Button Content="自動予約登録条件に追加" Grid.Column="2" Margin="{StaticResource AppWideConfirmMargin}" Name="button_add_epgAutoAdd" Style="{StaticResource AppConfirmButtonStyle}" ToolTip="Ctrl + N" Click="button_add_epgAutoAdd_Click" />
+            <Button Content="自動予約登録条件を変更" Grid.Column="3" Margin="{StaticResource AppWideConfirmMargin}" Name="button_chg_epgAutoAdd" Style="{StaticResource AppConfirmButtonStyle}" ToolTip="Ctrl + S" Visibility="Collapsed" Click="button_chg_epgAutoAdd_Click" />
+            <TextBlock Grid.Column="4" HorizontalAlignment="Right" Name="textBlock_result" VerticalAlignment="Center" />
+        </Grid>
         <ListView Grid.Row="4" Margin="{StaticResource AppEdgeMargin}" Name="listView_result" SelectionMode="Extended" GridViewColumnHeader.Click="GridViewColumnHeader_Click">
             <ListView.Resources>
                 <ContextMenu x:Key="itemMenu">
