@@ -1205,9 +1205,12 @@ BOOL CDecodeUtil::GetServiceListSIT(
 	if( this->sitInfo->EnterLoop(lp) ){
 		do{
 			if( this->sitInfo->GetNumber(Desc::descriptor_tag, lp) == Desc::network_identification_descriptor ){
-				ONID = (WORD)this->sitInfo->GetNumber(Desc::network_id);
+				ONID = (WORD)this->sitInfo->GetNumber(Desc::network_id, lp);
 			}
 		}while( this->sitInfo->NextLoopIndex(lp) );
+	}
+	lp = Desc::CDescriptor::CLoopPointer();
+	if( this->sitInfo->EnterLoop(lp, 1) ){
 		*serviceListSize = this->sitInfo->GetLoopSize(lp);
 	}
 
