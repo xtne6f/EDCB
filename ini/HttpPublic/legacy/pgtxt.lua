@@ -59,6 +59,7 @@ if fpath and EdcbFindFilePlain(fpath) then
       f=edcb.io.open(fpath..'.program.txt','rb')
       if f then
         s=f:read('*a') or ''
+        f:close()
         if s:find('^\xef\xbb\xbf') then
           code=200
           s=s:sub(4)

@@ -102,7 +102,7 @@ if post then
           --各々ディレクトリ情報
           dirID=tonumber(objectID)
           edcb.htmlEscape=15
-          res='<container id="1" restricted="1" parentID="0"><dc:title>'..EdcbHtmlEscape(BROWSE_DIR[dirID].dir)..'</dc:title><upnp:class>object.container</upnp:class></container>'
+          res='<container id="'..dirID..'" restricted="1" parentID="0"><dc:title>'..EdcbHtmlEscape(BROWSE_DIR[dirID].dir)..'</dc:title><upnp:class>object.container</upnp:class></container>'
           num={1,1}
           updateID=GetUpdateID(BROWSE_DIR[dirID])
         elseif ((meta and objectID:find('^%d+f')) or (not meta and objectID:find('^%d+$'))) and BROWSE_DIR[tonumber(objectID:match('^%d+'))] then

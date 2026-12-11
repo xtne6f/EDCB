@@ -57,7 +57,7 @@ if sid==0 then
     present=nil
     following=nil
     for j=BinarySearchBound(pfEvents,v,CompareFields('onid',false,'tsid',false,'sid')),#pfEvents do
-      if pfEvents[j].nid~=v.nid or pfEvents[j].tsid~=v.tsid or pfEvents[j].sid~=v.sid then
+      if pfEvents[j].onid~=v.onid or pfEvents[j].tsid~=v.tsid or pfEvents[j].sid~=v.sid then
         break
       elseif TimeWithZone(pfEvents[j].startTime,9*3600)<now then
         if not present or CompareTime(present.startTime,pfEvents[j].startTime) then
