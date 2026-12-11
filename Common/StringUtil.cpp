@@ -52,6 +52,9 @@ void Format(wstring& strBuff, PRINTF_FORMAT_SZ const WCHAR *format, ...)
 
 void Replace(wstring& strBuff, const wstring& strOld, const wstring& strNew)
 {
+	if( strOld.empty() ){
+		return;
+	}
 	size_t pos = 0;
 	wstring* strWork = &strBuff;
 	wstring strForAlias;
