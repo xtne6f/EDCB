@@ -11,7 +11,7 @@ namespace EpgTimer
         {
             // bool => 0,1
             string s = v == null ? null : !(v is bool) ? v.ToString() : (bool)v ? "1" : "0";
-            string q = p == null ? null : !(p is bool) ? p.ToString() : (bool)v ? "1" : "0";
+            string q = p == null ? null : !(p is bool) ? p.ToString() : (bool)p ? "1" : "0";
             return s == q;
         }
         public object Convert(object v, Type t, object p, CultureInfo c)

@@ -161,9 +161,12 @@ namespace EpgTimer
                 switch (e.Key)
                 {
                     case Key.S:
-                        // バインディング更新のためフォーカスを移す
-                        button_add_reserve.Focus();
-                        button_add_reserve.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        if (button_add_reserve.IsEnabled)
+                        {
+                            // バインディング更新のためフォーカスを移す
+                            button_add_reserve.Focus();
+                            button_add_reserve.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                        }
                         e.Handled = true;
                         break;
                 }

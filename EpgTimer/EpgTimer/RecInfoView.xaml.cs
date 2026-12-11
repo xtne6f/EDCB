@@ -343,7 +343,7 @@ namespace EpgTimer
                         }
                         try
                         {
-                            folderPath = System.IO.Path.GetDirectoryName(filePath);
+                            folderPath = System.IO.Path.GetDirectoryName(filePath) ?? "";
                         }
                         catch { }
                         if (System.IO.Directory.Exists(folderPath))
