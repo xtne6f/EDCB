@@ -966,8 +966,8 @@ void EnumFindFile(const fs_path& pattern, const std::function<bool(UTIL_FIND_DAT
 				dirent* ent;
 				while( (ent = readdir(dir)) != nullptr ){
 					UTF8toW(ent->d_name, ufd.fileName);
-					LPCWSTR p[4] = {pat.c_str(), nullptr, nullptr};
-					LPCWSTR t[4] = {ufd.fileName.c_str(), nullptr, nullptr};
+					LPCWSTR p[4] = {pat.c_str(), nullptr, nullptr, nullptr};
+					LPCWSTR t[4] = {ufd.fileName.c_str(), nullptr, nullptr, nullptr};
 					size_t i = 0;
 					while( *p[i] || *t[i] ){
 						if( *p[i] == L'*' && (!p[i][1] || p[i][1] == L'*' || *t[i]) ){

@@ -226,8 +226,9 @@ void CTSOut::AddTSBuff(BYTE* data, DWORD dataSize)
 		decodeData = &this->decodeBuff.front();
 		decodeSize = (DWORD)this->decodeBuff.size();
 	}
-	
+
 	//デコード済みのデータを解析させる
+	//ロゴ取得に必要な追加パケットはフィルタの影響をさけるためここでは渡さない
 	if( this->parseEpgPostProcess ){
 		for( DWORD i=0; i<decodeSize; i+=188 ){
 			CTSPacketUtil packet;
