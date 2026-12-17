@@ -1185,7 +1185,7 @@ const short selection_information_section_p[] = {
 				service_id, 16,
 				reserved, D_LOCAL, 1,
 				running_status, 3,
-				service_loop_length, 12, D_LOCAL, 12,
+				service_loop_length, D_LOCAL, 12,
 				D_BEGIN, service_loop_length,
 					D_DESCRIPTOR_LOOP,
 				D_END,

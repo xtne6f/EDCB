@@ -70,7 +70,7 @@ bool CPATUtil::DecodePAT(BYTE* data, DWORD dataSize)
 	readSize += 5;
 	while( readSize + 3 < (DWORD)section_length + 3 - 4 ){
 		WORD program_number = data[readSize] << 8 | data[readSize + 1];
-		WORD pid = (data[readSize + 2] & 0x0F) << 8 | data[readSize + 3];
+		WORD pid = (data[readSize + 2] & 0x1F) << 8 | data[readSize + 3];
 		readSize += 4;
 		this->pidProgramNumberList.emplace_back(pid, program_number);
 	}

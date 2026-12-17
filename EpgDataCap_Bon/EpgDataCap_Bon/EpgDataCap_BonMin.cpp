@@ -102,9 +102,12 @@ int CEpgDataCap_BonMin::ReloadServiceList(int selONID, int selTSID, int selSID)
 	int selectIndex = -1;
 	for( auto itr = nextServices.begin(); itr != nextServices.end(); ++itr ){
 		if( selectIndex < 0 ||
+		    //チャンネルが一致する最初のものか完全一致するもの
 		    (itr->second.originalNetworkID == selONID &&
 		     itr->second.transportStreamID == selTSID &&
-		     itr->second.serviceID == selSID) ){
+		     (itr->second.serviceID == selSID ||
+		      this->serviceList[selectIndex].originalNetworkID != selONID ||
+		      this->serviceList[selectIndex].transportStreamID != selTSID)) ){
 			selectIndex = (int)this->serviceList.size();
 		}
 		this->serviceList.push_back(itr->second);
@@ -628,30 +631,26 @@ void CEpgDataCap_BonMin::CtrlCmdCallbackInvoked()
 		{
 			SET_CH_INFO val;
 			if( cmd.ReadVALUE(&val) ){
+				int index = -1;
 				if( val.useSID ){
-					int index = ReloadServiceList(val.ONID, val.TSID, val.SID);
-					if( index >= 0 && this->bonCtrl.SetCh(this->serviceList[index]) ){
-						lock_recursive_mutex lock(this->statusInfoLock);
-						this->statusInfo.originalNetworkID = this->serviceList[index].originalNetworkID;
-						this->statusInfo.transportStreamID = this->serviceList[index].transportStreamID;
-						res.SetParam(CMD_SUCCESS);
+					//サービスIDの一致は必須でない
+					vector<CH_DATA4>::const_iterator itr = std::find_if(this->serviceList.begin(), this->serviceList.end(),
+						[&val](const CH_DATA4& a) { return a.originalNetworkID == val.ONID && a.transportStreamID == val.TSID; });
+					if( itr != this->serviceList.end() ){
+						index = ReloadServiceList(val.ONID, val.TSID, val.SID);
 					}
 				}else if( val.useBonCh ){
-					for( size_t i = 0; i < this->serviceList.size(); i++ ){
-						if( this->serviceList[i].space == val.space &&
-						    this->serviceList[i].ch == val.ch ){
-							int index = ReloadServiceList(this->serviceList[i].originalNetworkID,
-							                              this->serviceList[i].transportStreamID,
-							                              this->serviceList[i].serviceID);
-							if( index >= 0 && this->bonCtrl.SetCh(this->serviceList[index]) ){
-								lock_recursive_mutex lock(this->statusInfoLock);
-								this->statusInfo.originalNetworkID = this->serviceList[index].originalNetworkID;
-								this->statusInfo.transportStreamID = this->serviceList[index].transportStreamID;
-								res.SetParam(CMD_SUCCESS);
-							}
-							break;
-						}
+					vector<CH_DATA4>::const_iterator itr = std::find_if(this->serviceList.begin(), this->serviceList.end(),
+						[&val](const CH_DATA4& a) { return a.space == val.space && a.ch == val.ch; });
+					if( itr != this->serviceList.end() ){
+						index = ReloadServiceList(itr->originalNetworkID, itr->transportStreamID, itr->serviceID);
 					}
+				}
+				if( index >= 0 && this->bonCtrl.SetCh(this->serviceList[index]) ){
+					lock_recursive_mutex lock(this->statusInfoLock);
+					this->statusInfo.originalNetworkID = this->serviceList[index].originalNetworkID;
+					this->statusInfo.transportStreamID = this->serviceList[index].transportStreamID;
+					res.SetParam(CMD_SUCCESS);
 				}
 			}
 		}

@@ -281,28 +281,46 @@ void CPipeServer::ServerThread(CPipeServer* pSys)
 			break;
 		}else if( dwRes == WAIT_OBJECT_0 + 1 || dwRes == WAIT_OBJECT_0 + 2 ){
 			//コマンド受信
-			ols[olIndexes[dwRes - WAIT_OBJECT_0 - 1]].hEvent = nullptr;
-			HANDLE hPipe = pSys->hPipes[olIndexes[dwRes - WAIT_OBJECT_0 - 1]];
+			int olIndex = olIndexes[dwRes - WAIT_OBJECT_0 - 1];
+			ols[olIndex].hEvent = nullptr;
+			HANDLE hPipe = pSys->hPipes[olIndex];
 
 			for(;;){
 				DWORD dwWrite = 0;
 				BYTE head[8];
 				DWORD n = 0;
-				for( DWORD m; n < sizeof(head) && ReadFile(hPipe, head + n, sizeof(head) - n, &m, nullptr); n += m );
+				for( DWORD m; n < sizeof(head); n += m ){
+					OVERLAPPED ol = {};
+					ol.hEvent = pSys->hEventOls[olIndex];
+					if( (ReadFile(hPipe, head + n, sizeof(head) - n, nullptr, &ol) == FALSE && GetLastError() != ERROR_IO_PENDING) ||
+					    GetOverlappedResult(hPipe, &ol, &m, TRUE) == FALSE ){
+						break;
+					}
+				}
 				if( n != sizeof(head) ){
 					break;
 				}
 				CCmdStream cmd(head[0] | head[1] << 8 | head[2] << 16 | (DWORD)head[3] << 24);
 				cmd.Resize(head[4] | head[5] << 8 | head[6] << 16 | (DWORD)head[7] << 24);
 				n = 0;
-				for( DWORD m; n < cmd.GetDataSize() && ReadFile(hPipe, cmd.GetData() + n, cmd.GetDataSize() - n, &m, nullptr); n += m );
+				for( DWORD m; n < cmd.GetDataSize(); n += m ){
+					OVERLAPPED ol = {};
+					ol.hEvent = pSys->hEventOls[olIndex];
+					if( (ReadFile(hPipe, cmd.GetData() + n, cmd.GetDataSize() - n, nullptr, &ol) == FALSE && GetLastError() != ERROR_IO_PENDING) ||
+					    GetOverlappedResult(hPipe, &ol, &m, TRUE) == FALSE ){
+						break;
+					}
+				}
 				if( n != cmd.GetDataSize() ){
 					break;
 				}
 
 				CCmdStream res;
 				pSys->cmdProc(cmd, res);
-				if( WriteFile(hPipe, res.GetStream(), res.GetStreamSize(), &dwWrite, nullptr) == FALSE ){
+				OVERLAPPED ol = {};
+				ol.hEvent = pSys->hEventOls[olIndex];
+				if( (WriteFile(hPipe, res.GetStream(), res.GetStreamSize(), nullptr, &ol) == FALSE && GetLastError() != ERROR_IO_PENDING) ||
+				    GetOverlappedResult(hPipe, &ol, &dwWrite, TRUE) == FALSE ){
 					break;
 				}
 				FlushFileBuffers(hPipe);

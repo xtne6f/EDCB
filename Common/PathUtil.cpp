@@ -981,6 +981,9 @@ void EnumFindFile(const fs_path& pattern, const std::function<bool(UTIL_FIND_DAT
 							p[i]++;
 							t[i]++;
 						}else{
+							while( i > 0 && !*t[i - 1] ){
+								i--;
+							}
 							if( i == 0 ){
 								break;
 							}

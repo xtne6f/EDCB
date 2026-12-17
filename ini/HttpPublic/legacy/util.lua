@@ -1131,7 +1131,7 @@ function BinarySearchBound(a,k,comp,upper)
   local n,i=#a,1
   while n~=i-1 do
     local j=i+math.floor((n-i+1)/2)
-    if upper and (comp and not comp(k,a[j]) or not comp and not k<a[j]) or
+    if upper and (comp and not comp(k,a[j]) or not comp and not (k<a[j])) or
        not upper and (comp and comp(a[j],k) or not comp and a[j]<k) then i=j+1 else n=j-1 end
   end
   return i
@@ -1140,7 +1140,7 @@ end
 --ソート済みリストを二分探索して一致する要素を返す
 function BinarySearch(a,k,comp)
   local i=BinarySearchBound(a,k,comp)
-  if i<=#a and (comp and not comp(k,a[i]) or not comp and not k<a[i]) then return a[i] end
+  if i<=#a and (comp and not comp(k,a[i]) or not comp and not (k<a[i])) then return a[i] end
   return nil
 end
 

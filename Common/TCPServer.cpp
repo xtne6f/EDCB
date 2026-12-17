@@ -297,7 +297,7 @@ void CTCPServer::ServerThread(CTCPServer* pSys)
 			break;
 		}
 		for( size_t i = 0; i < waitList.size(); ){
-			if( pfdList[2 + i].revents & POLLIN ){
+			if( pfdList[2 + i].revents & (POLLIN | POLLERR | POLLHUP | POLLNVAL) ){
 				//閉じる
 				close(waitList[i].sock);
 				waitList.erase(waitList.begin() + i);

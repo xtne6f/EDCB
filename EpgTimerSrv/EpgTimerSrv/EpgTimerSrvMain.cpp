@@ -3531,7 +3531,7 @@ int CEpgTimerSrvMain::LuaCreateRandom(lua_State* L)
 {
 	int len = (int)lua_tointeger(L, 1);
 	string ret;
-	if( len == 0 || (len <= 1024 * 1024 && (ret = CHttpServer::CreateRandom(len)).empty() == false) ){
+	if( len == 0 || (len > 0 && len <= 1024 * 1024 && (ret = CHttpServer::CreateRandom(len)).empty() == false) ){
 		lua_pushstring(L, ret.c_str());
 		return 1;
 	}
