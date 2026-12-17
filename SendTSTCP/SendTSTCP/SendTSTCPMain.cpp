@@ -252,9 +252,8 @@ void CSendTSTCPMain::AddSendData(
 		lock_recursive_mutex lock(m_sendLock);
 		if( m_bSendingToSomeone ){
 			while( dwSize ){
-				//大きすぎるときは均等に分ける
-				DWORD divCount = (dwSize + SEND_TS_TCP_BUFF_ITEM_SIZE_MAX - 1) / SEND_TS_TCP_BUFF_ITEM_SIZE_MAX;
-				DWORD itemSize = min((dwSize + 187) / divCount * 188, dwSize);
+				//大きすぎるときは最初に剰余分を処理し残りを最大サイズで分ける
+				DWORD itemSize = (dwSize - 1) % SEND_TS_TCP_BUFF_ITEM_SIZE_MAX + 1;
 				m_TSBuff.emplace_back();
 				m_TSBuff.back().reserve(sizeof(DWORD) * 2 + itemSize);
 				m_TSBuff.back().resize(sizeof(DWORD) * 2);
@@ -433,7 +432,15 @@ void CSendTSTCPMain::SendThread(CSendTSTCPMain* pSys)
 						FD_ZERO(&wmask);
 						FD_SET(itr->sock, &wmask);
 						struct timeval tv = {0, 0};
-						if( select((int)itr->sock + 1, nullptr, &wmask, nullptr, &tv) == 1 ){
+#ifndef _WIN32
+						int sockErr = 0;
+						socklen_t sockErrLen = sizeof(sockErr);
+#endif
+						if( select((int)itr->sock + 1, nullptr, &wmask, nullptr, &tv) == 1
+#ifndef _WIN32
+						    && getsockopt(itr->sock, SOL_SOCKET, SO_ERROR, (char*)&sockErr, &sockErrLen) == 0 && sockErr == 0
+#endif
+						    ){
 							itr->bConnect[0] = true;
 						}else{
 							closesocket(itr->sock);
