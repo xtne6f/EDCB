@@ -29,7 +29,7 @@ ct:Append(DOCTYPE_HTML4_STRICT..[=[
   </p><p>
     トランスコード機能(xcodeボタン)や視聴機能(viewボタン)を利用する場合は、<a rel="noreferrer" href="https://ffmpeg.org/">ffmpeg</a>や<a rel="noreferrer" href="https://github.com/rigaya/QSVEnc">QSVEnc</a>などのトランスコーダーと
     <a rel="noreferrer" href="https://github.com/xtne6f/tsreadex">tsreadex</a>とをEDCB直下のToolsフォルダ(Windows以外では/usr/local/binなどパスの通った場所)に用意してください。<br>
-    既定ではHLS再生が有効なので<a rel="noreferrer" href="https://github.com/xtne6f/tsmemseg">tsmemseg</a>も必要です。字幕表示のため"-d"オプション付き(master-with-dブランチ)のものを用意してください。<br>
+    既定ではHLS再生が有効なので<a rel="noreferrer" href="https://github.com/xtne6f/tsmemseg">tsmemseg</a>も必要です。<br>
     後述のデータ放送の表示には<a rel="noreferrer" href="https://github.com/xtne6f/psisiarc">psisiarc</a>も必要です。<br>
     また、必要に応じてutil.luaの定数定義を編集してください。<br>
     トランスコーダーなどのバージョンはとくに指定しませんが、なるべく新しいものを用意してください。<br>
@@ -129,6 +129,7 @@ ct:Append(DOCTYPE_HTML4_STRICT..[=[
   :
 </pre><p>
     スクリプトはLua 5.2を使用しています。<a rel="noreferrer" href="https://www.lua.org/manual/5.2/">Lua 5.2 Reference Manual</a> (<a rel="noreferrer" href="http://milkpot.sakura.ne.jp/lua/lua52_manual_ja.html">有志による日本語訳</a>)<br>
+    ※Luaの`not`演算子はPythonなどと違い「強いNOT」なので評価の優先順位に気をつけてください。<br>
     EDCBによる追加機能はDocument/Readme_Mod.txtの「Lua edcbグローバル変数の仕様」を参照してください。
   </p><p>
     無保証です。セキュリティに気をつけてください。スクリプトの改変、再配布などすべて自由です。<br>
