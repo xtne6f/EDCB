@@ -29,7 +29,7 @@ if post then
         --デフォルトは削除できない
         if presetID~=0 then
           presetID=nil
-          table.remove(itemList,i)
+          table.remove(itemList,BinarySearchBound(itemList,found,CompareFields('id')))
           ct:Append('<div id="result">削除しました</div>\n')
         end
       elseif mg.get_var(post,'addchg') then
