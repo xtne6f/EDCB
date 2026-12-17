@@ -2012,9 +2012,9 @@ bool CReserveManager::IsFindRecEventInfo(const EPGDB_EVENT_INFO& info, WORD chkD
 #ifndef EPGDB_VBSCRIPT_REGEXP
 					try{
 						re.stdRegex.assign(this->setting.recInfo2RegExp);
-						infoEventName = std::regex_replace(infoEventName, re.stdRegex, wstring());
+						infoEventName = EpgDBRegex::regex_replace(infoEventName, re.stdRegex, wstring());
 						re.regExpFlag = true;
-					}catch( std::regex_error& ){
+					}catch( EpgDBRegex::regex_error& ){
 					}
 #endif
 				}
@@ -2054,8 +2054,8 @@ bool CReserveManager::IsFindRecEventInfo(const EPGDB_EVENT_INFO& info, WORD chkD
 #ifndef EPGDB_VBSCRIPT_REGEXP
 						else{
 							try{
-								this->recInfo2SearchCache.emplace_back(std::regex_replace(item.second.eventName, re.stdRegex, wstring()), item.first);
-							}catch( std::regex_error& ){
+								this->recInfo2SearchCache.emplace_back(EpgDBRegex::regex_replace(item.second.eventName, re.stdRegex, wstring()), item.first);
+							}catch( EpgDBRegex::regex_error& ){
 							}
 						}
 #endif

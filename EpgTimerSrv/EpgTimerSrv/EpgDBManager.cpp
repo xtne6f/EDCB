@@ -1111,8 +1111,8 @@ bool CEpgDBManager::FindKeyword(const vector<pair<wstring, RegExpContainer>>& ke
 #ifndef EPGDB_VBSCRIPT_REGEXP
 		if( keyList[i].second.regExpFlag ){
 			//STL正規表現
-			std::wsmatch m;
-			if( std::regex_search(word, m, keyList[i].second.stdRegex) ){
+			EpgDBRegex::wsmatch m;
+			if( EpgDBRegex::regex_search(word, m, keyList[i].second.stdRegex) ){
 				if( andFlag == false ){
 					//見つかったので終了
 					return true;
@@ -1232,11 +1232,11 @@ void CEpgDBManager::AddKeyword(vector<pair<wstring, RegExpContainer>>& keyList, 
 #ifndef EPGDB_VBSCRIPT_REGEXP
 			try{
 				re.stdRegex.assign(key.c_str() + 7,
-					caseFlag ? std::regex_constants::ECMAScript : std::regex_constants::ECMAScript | std::regex_constants::icase);
+					caseFlag ? EpgDBRegex::regex_constants::ECMAScript : EpgDBRegex::regex_constants::ECMAScript | EpgDBRegex::regex_constants::icase);
 				keyList.back().first.swap(key);
 				re.regExpFlag = true;
 				return;
-			}catch( std::regex_error& ){
+			}catch( EpgDBRegex::regex_error& ){
 			}
 #endif
 		}

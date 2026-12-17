@@ -3,6 +3,9 @@
 //正規表現エンジンを常にstd::wregexにする場合はこのマクロを定義する
 //#define EPGDB_STD_WREGEX
 
+//std::wregexをSRELLのwregexで置き換える場合はこのマクロを定義する
+//#define EPGDB_REPLACE_WREGEX_WITH_SRELL
+
 //正規表現エンジンを常にCOMのRegExpオブジェクトにする場合はこのマクロを定義する
 //#define EPGDB_VBSCRIPT_REGEXP
 
@@ -18,7 +21,14 @@
 #include "../../Common/ThreadUtil.h"
 #include <functional>
 #ifndef EPGDB_VBSCRIPT_REGEXP
+#ifdef EPGDB_REPLACE_WREGEX_WITH_SRELL
+#define SRELL_NO_UNICODE_DATA
+#include <srell.hpp>
+namespace EpgDBRegex = srell;
+#else
 #include <regex>
+namespace EpgDBRegex = std;
+#endif
 #endif
 #if !defined(EPGDB_STD_WREGEX) && defined(_WIN32) || defined(EPGDB_VBSCRIPT_REGEXP)
 #include <objbase.h>
@@ -118,7 +128,7 @@ public:
 	struct RegExpContainer {
 		bool regExpFlag;
 #ifndef EPGDB_VBSCRIPT_REGEXP
-		std::wregex stdRegex;
+		EpgDBRegex::wregex stdRegex;
 #endif
 #if !defined(EPGDB_STD_WREGEX) && defined(_WIN32) || defined(EPGDB_VBSCRIPT_REGEXP)
 		std::unique_ptr<IRegExp, decltype(&ComRelease)> vbRegExp;

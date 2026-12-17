@@ -170,9 +170,13 @@ Luaモジュールのビルド(Linux)
   - `EDCB_RC_DIALOG_NO_FONT` (Common/CommonResource.h)
   - `EDCB_REPLY_TO_OLD_CTRL_CMD` (EpgTimerSrv/EpgTimerSrvMain.cpp)
   - `ARIB8CHAR_USE_UNICODE` (EpgDataCap3/ARIB8CharDecode.cpp)
-  - `EPGDB_STD_WREGEX` `EPGDB_VBSCRIPT_REGEXP` (EpgTimerSrv/EpgDBManager.h)
+  - `EPGDB_STD_WREGEX` `EPGDB_REPLACE_WREGEX_WITH_SRELL` `EPGDB_VBSCRIPT_REGEXP` (EpgTimerSrv/EpgDBManager.h)
 
   ソースコードを編集するかプロジェクトプロパティのプリプロセッサ定義に加える
+
+- `EPGDB_REPLACE_WREGEX_WITH_SRELL` について  
+  このマクロを定義すると [SRELL](https://akenotsuki.pages.dev/misc/srell/) のwregexを標準ライブラリのwregexの代わりに使用する。
+  標準ライブラリと比べて性能がかなり良いため正規表現モードをよく使う場合はお勧め。
 
 - EpgTimer.exeをビルドするだけならVisualStudioは不要(参考:2ch_EDCB/52/224)。
   必要なら.NET Framework v4.0以降をインストールして、EpgTimerフォルダでコマンドプロンプトを開いて以下を実行（またはx86build.batを実行）

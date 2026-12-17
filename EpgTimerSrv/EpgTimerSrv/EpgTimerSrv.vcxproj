@@ -243,6 +243,7 @@
     <ClInclude Include="RegExp.h" />
     <ClInclude Include="ReserveManager.h" />
     <ClInclude Include="Resource.h" />
+    <ClInclude Include="srell.hpp" />
     <ClInclude Include="stdafx.h" />
     <ClInclude Include="SyoboiCalUtil.h" />
     <ClInclude Include="targetver.h" />
