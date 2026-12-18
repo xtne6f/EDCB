@@ -21,9 +21,9 @@ EdcbPlugInに有効/無効の区別はありません。なにかあればTVTest
 ログに注意してください。TVTestの設定はこれで完了です。
 
 EdcbPlugInにチャンネルスキャン機能はありません。あらかじめEpgDataCap_Bonでスキャ
-ンしてもよいですが、TVTestの.ch2ファイルを添付のch2chset.vbsスクリプトにドロップ
-して必要なファイル(ChSet4/ChSet5.txt)を生成できます。生成されたファイルはEDCBの
-"Setting"フォルダに置いてください。
+ンしてもよいですが、TVTestの.ch2ファイルを添付のch2chset.batにドロップして必要な
+ファイル(ChSet4/ChSet5.txt)を生成できます。生成されたファイルはEDCBの"Setting"フ
+ォルダに置いてください。
 EpgTimer.exeを起動し、基本設定の「録画用アプリのexe」をTVTest.exeに変更します。
 コマンドライン引数はデフォルトでも動きますが、-silentを追加したほうがよいです(
 -nodshowもお勧め)。EDCBのその他の設定方法は従来と同じです。EpgTimerを再起動し、
