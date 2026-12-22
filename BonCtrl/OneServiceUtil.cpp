@@ -241,6 +241,7 @@ bool COneServiceUtil::StartSave(
 			this->pittariMaxBuffCount = maxBuffCount;
 
 			this->lastPMTVer = 0xFFFF;
+			this->pittariSaveFailed = false;
 			this->pittariState = PITTARI_START;
 
 			return true;
@@ -269,7 +270,7 @@ void COneServiceUtil::StopPittariRec()
 	this->pittariState = PITTARI_END;
 	//ここでファイルパスを取得しておく
 	this->pittariRecParam.fileName = this->writeFile.GetSaveFilePath();
-	this->writeFile.EndSave(&this->pittariSubRec);
+	this->pittariSaveFailed = !this->writeFile.EndSave(&this->pittariSubRec);
 }
 
 //ファイル保存を終了する
@@ -287,7 +288,7 @@ bool COneServiceUtil::EndSave(bool* subRecFlag)
 		if( subRecFlag ){
 			*subRecFlag = this->pittariState == PITTARI_END && this->pittariSubRec;
 		}
-		ret = true;
+		ret = !this->pittariSaveFailed;
 	}
 	this->pittariState = PITTARI_NONE;
 	AddDebugLog(L"*:EndSave");
@@ -365,6 +366,24 @@ void COneServiceUtil::SaveErrCount(
 	GetErrCount(&drop, &scramble);
 	if( (dropSaveThresh >= 0 && drop >= (ULONGLONG)dropSaveThresh) ||
 	    (scrambleSaveThresh >= 0 && scramble >= (ULONGLONG)scrambleSaveThresh) ){
+#ifdef _WIN32
+		//録画先の共有が応答しなくても、ログの保存待ちで録画の終了処理を止めない
+		if( CWriteTSFile::IsNetworkPath(filePath) ){
+			auto snapshot = std::make_shared<CDropCount>(this->dropCount);
+			auto done = std::make_shared<CAutoResetEvent>();
+			std::thread save([snapshot, filePath, asUtf8, done]() {
+				snapshot->SaveLog(filePath, asUtf8);
+				done->Set();
+			});
+			if( done->WaitOne(2000) ){
+				save.join();
+			}else{
+				AddDebugLogFormat(L"SaveErrCount: timeout at %ls", filePath.c_str());
+				save.detach();
+			}
+			return;
+		}
+#endif
 		this->dropCount.SaveLog(filePath, asUtf8);
 	}
 }

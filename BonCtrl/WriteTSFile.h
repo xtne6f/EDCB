@@ -65,7 +65,12 @@ public:
 	// 出力サイズ
 	LONGLONG GetRecWriteSize();
 
+#ifdef _WIN32
+	static bool IsNetworkPath(const wstring& path);
+#endif
+
 protected:
+	struct NETWORK_WRITER;
 	static void OutThread(CWriteTSFile* sys);
 
 protected:
@@ -91,6 +96,7 @@ protected:
 	vector<wstring> saveFolderSub;
 
 	bool subRecFlag;
+	bool writeFailed;
 	LONGLONG writeTotalSize;
 	wstring mainSaveFilePath;
 

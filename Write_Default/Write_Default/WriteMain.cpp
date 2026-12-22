@@ -135,7 +135,8 @@ BOOL CWriteMain::Stop(
 	}
 	this->teeFile.reset();
 
-	return TRUE;
+	//未出力のデータが残ったことを呼び出し元に知らせる
+	return this->writeBuff.empty() ? TRUE : FALSE;
 }
 
 wstring CWriteMain::GetSavePath(
